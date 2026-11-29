@@ -1,4 +1,5 @@
 "use server";
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
@@ -9,9 +10,13 @@ export async function clockIn() {
   if (!session) throw new Error("ログインしてね");
 
   const now = new Date();
-  await db.insert(attendances).values({
-    userId: session.user.id,
-    date: now.toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" }),
-    clockIn: now,
-  });
+  await db
+    .insert(attendances)
+    .values({
+      userId: session.user.id,
+      date: now.toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" }),
+      clockIn: now,
+    })
+    .onConflictDoNothing();
+  revalidatePath("/");
 }
