@@ -1,3 +1,6 @@
+import { db } from "@/db";
+import { attendances } from "@/db/schema";
+import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import LoginButton from "./login-button";
@@ -12,12 +15,29 @@ export default async function Home() {
       </main>
     );
   }
+  const today = new Date().toLocaleDateString("sv-SE", {
+    timeZone: "Asia/Tokyo",
+  });
+  const [row] = await db
+    .select()
+    .from(attendances)
+    .where(
+      and(eq(attendances.userId, session.user.id), eq(attendances.date, today)),
+    );
   return (
     <main>
       <p>{session.user.name}さん、ログイン中</p>
-      <form action={clockIn}>
-        <button>出勤</button>
-      </form>
+      {row ? (
+        <p>
+          今日は{" "}
+          {row.clockIn.toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo" })}{" "}
+          に出勤済みだよ
+        </p>
+      ) : (
+        <form action={clockIn}>
+          <button>出勤</button>
+        </form>
+      )}
     </main>
   );
 }
