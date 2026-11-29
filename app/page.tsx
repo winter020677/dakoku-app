@@ -1,14 +1,20 @@
-import { neon } from "@neondatabase/serverless";
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
 import LoginButton from "./login-button";
 import { clockIn } from "./action";
 
 export default async function Home() {
-  const sql = neon(process.env.DATABASE_URL!);
-  const rows = await sql`SELECT now()`;
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) {
+    return (
+      <main>
+        <LoginButton />
+      </main>
+    );
+  }
   return (
     <main>
-      <p>DBの時刻：{String(rows[0].now)}</p>
-      <LoginButton />
+      <p>{session.user.name}さん、ログイン中</p>
       <form action={clockIn}>
         <button>出勤</button>
       </form>
