@@ -3,8 +3,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
-import { attendances } from "@/db/schema";
-import { templates } from "@/db/schema";
+import { attendances, templates } from "@/db/schema";
 
 export async function clockIn() {
   const session = await auth.api.getSession({ headers: await headers() });
