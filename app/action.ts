@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { attendances } from "@/db/schema";
+import { templates } from "@/db/schema";
 
 export async function clockIn() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -19,4 +20,17 @@ export async function clockIn() {
     })
     .onConflictDoNothing();
   revalidatePath("/");
+}
+export async function createTemplate(formData: FormData) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) throw new Error("ログインしてね");
+
+  await db.insert(templates).values({
+    userId: session.user.id,
+    name: String(formData.get("name")),
+    startTime: String(formData.get("startTime")),
+    endTime: String(formData.get("endTime")),
+    breakMinutes: Number(formData.get("breakMinutes")),
+  });
+  revalidatePath("/templates");
 }
