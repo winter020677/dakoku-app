@@ -5,7 +5,12 @@ import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { templates } from "@/db/schema";
 
-export default async function TemplatesPage() {
+export default async function TemplatesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return <p>ログインしてね</p>;
 
@@ -17,6 +22,7 @@ export default async function TemplatesPage() {
   return (
     <main>
       <h1>テンプレート</h1>
+      {error === "time" && <p>退勤時刻は、出勤時刻より後にしてね</p>}
       <ul>
         {list.map((t) => (
           <li key={t.id}>
