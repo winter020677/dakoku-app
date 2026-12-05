@@ -9,6 +9,12 @@ type Template = {
   breakMinutes: number;
 };
 
+type Edit = {
+  startTime?: string;
+  endTime?: string;
+  breakMinutes?: number;
+};
+
 export default function ScheduleForm({
   dates,
   templates,
@@ -18,6 +24,8 @@ export default function ScheduleForm({
 }) {
   // 日付ごとに選んだテンプレートの id（0 は休み）
   const [chosen, setChosen] = useState<Record<string, number>>({});
+  // 日付ごとの「その日だけの変更」
+  const [edits, setEdits] = useState<Record<string, Edit>>({});
   // チェックを入れた日付の一覧
   const [checked, setChecked] = useState<string[]>([]);
   // まとめて当てはめるテンプレートの id
@@ -31,13 +39,38 @@ export default function ScheduleForm({
     }
   }
 
-  function applyBulk() {
-    const next = { ...chosen };
-    for (const d of checked) {
-      next[d] = bulkId;
+  // テンプレートを当てはめる（その日の変更は消して、テンプレートどおりに戻す）
+  function choose(days: string[], id: number) {
+    const nextChosen = { ...chosen };
+    const nextEdits = { ...edits };
+    for (const d of days) {
+      nextChosen[d] = id;
+      delete nextEdits[d];
     }
-    setChosen(next);
+    setChosen(nextChosen);
+    setEdits(nextEdits);
+  }
+
+  function applyBulk() {
+    choose(checked, bulkId);
     setChecked([]);
+  }
+
+  // その日の予定（テンプレート＋その日の変更）。休みなら null
+  function planOf(d: string) {
+    const t = templates.find((x) => x.id === chosen[d]);
+    if (!t) return null;
+    const e = edits[d] ?? {};
+    return {
+      startTime: e.startTime ?? t.startTime.slice(0, 5),
+      endTime: e.endTime ?? t.endTime.slice(0, 5),
+      breakMinutes: e.breakMinutes ?? t.breakMinutes,
+    };
+  }
+
+  // その日の1項目だけ変える
+  function edit(d: string, key: keyof Edit, value: string | number) {
+    setEdits({ ...edits, [d]: { ...edits[d], [key]: value } });
   }
 
   return (
@@ -58,23 +91,49 @@ export default function ScheduleForm({
         </button>
       </p>
       <ul>
-        {dates.map((d) => (
-          <li key={d}>
-            <input type="checkbox" checked={checked.includes(d)} onChange={() => toggle(d)} />
-            {d.slice(5)}（{"日月火水木金土"[new Date(d).getUTCDay()]}）
-            <select
-              value={chosen[d] ?? 0}
-              onChange={(e) => setChosen({ ...chosen, [d]: Number(e.target.value) })}
-            >
-              <option value={0}>休み</option>
-              {templates.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}（{t.startTime.slice(0, 5)}〜{t.endTime.slice(0, 5)}）
-                </option>
-              ))}
-            </select>
-          </li>
-        ))}
+        {dates.map((d) => {
+          const plan = planOf(d);
+          return (
+            <li key={d}>
+              <input type="checkbox" checked={checked.includes(d)} onChange={() => toggle(d)} />
+              {d.slice(5)}（{"日月火水木金土"[new Date(d).getUTCDay()]}）
+              <select value={chosen[d] ?? 0} onChange={(e) => choose([d], Number(e.target.value))}>
+                <option value={0}>休み</option>
+                {templates.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+              {plan && (
+                <>
+                  <input
+                    type="time"
+                    value={plan.startTime}
+                    onChange={(e) => edit(d, "startTime", e.target.value)}
+                  />
+                  〜
+                  <input
+                    type="time"
+                    value={plan.endTime}
+                    onChange={(e) => edit(d, "endTime", e.target.value)}
+                  />
+                  休憩
+                  <input
+                    type="number"
+                    min={0}
+                    value={plan.breakMinutes}
+                    onChange={(e) => edit(d, "breakMinutes", Number(e.target.value))}
+                  />
+                  分
+                  {plan.endTime <= plan.startTime && (
+                    <span style={{ color: "red" }}>退勤は出勤より後にしてね</span>
+                  )}
+                </>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </>
   );
