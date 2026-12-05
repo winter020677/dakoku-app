@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
 import { attendances, templates } from "@/db/schema";
+import { and, eq } from "drizzle-orm";
 
 export async function clockIn() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -31,5 +32,14 @@ export async function createTemplate(formData: FormData) {
     endTime: String(formData.get("endTime")),
     breakMinutes: Number(formData.get("breakMinutes")),
   });
+  revalidatePath("/templates");
+}
+export async function deleteTemplate(formData: FormData) {
+   const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) throw new Error("ログインしてね"); 
+  const id = Number(formData.get("id"));
+  await db
+    .delete(templates)
+    .where(and(eq(templates.id, id), eq(templates.userId, session.user.id)));
   revalidatePath("/templates");
 }

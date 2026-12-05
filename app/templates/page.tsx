@@ -1,4 +1,4 @@
-import { createTemplate } from "@/app/action";
+import { createTemplate, deleteTemplate } from "@/app/action";
 import { headers } from "next/headers";
 import { eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
@@ -21,6 +21,10 @@ export default async function TemplatesPage() {
         {list.map((t) => (
           <li key={t.id}>
             {t.name} {t.startTime}〜{t.endTime} 休憩{t.breakMinutes}分
+            <form action={deleteTemplate}>
+            <input type="hidden" name="id" value={t.id} />
+            <button>削除</button>
+            </form>
           </li>
         ))}
       </ul>
