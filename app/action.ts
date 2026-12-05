@@ -26,9 +26,18 @@ export async function createTemplate(formData: FormData) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) throw new Error("ログインしてね");
 
+  let name = String(formData.get("name")).trim();
+  if (name === "") {
+    const list = await db
+      .select()
+      .from(templates)
+      .where(eq(templates.userId, session.user.id));
+    name = `テンプレート${list.length + 1}`;
+  }
+
   await db.insert(templates).values({
     userId: session.user.id,
-    name: String(formData.get("name")),
+    name: name,
     startTime: String(formData.get("startTime")),
     endTime: String(formData.get("endTime")),
     breakMinutes: Number(formData.get("breakMinutes")),
