@@ -15,6 +15,9 @@ type Edit = {
   breakMinutes?: number;
 };
 
+// 選択欄の特別な値：0 は休み、-1 は時刻を手で入力
+const MANUAL = -1;
+
 export default function ScheduleForm({
   dates,
   templates,
@@ -22,7 +25,7 @@ export default function ScheduleForm({
   dates: string[];
   templates: Template[];
 }) {
-  // 日付ごとに選んだテンプレートの id（0 は休み）
+  // 日付ごとに選んだテンプレートの id（0 は休み、-1 は手で入力）
   const [chosen, setChosen] = useState<Record<string, number>>({});
   // 日付ごとの「その日だけの変更」
   const [edits, setEdits] = useState<Record<string, Edit>>({});
@@ -56,15 +59,19 @@ export default function ScheduleForm({
     setChecked([]);
   }
 
-  // その日の予定（テンプレート＋その日の変更）。休みなら null
+  // その日の予定（もとの値＋その日の変更）。休みなら null
   function planOf(d: string) {
-    const t = templates.find((x) => x.id === chosen[d]);
-    if (!t) return null;
+    const id = chosen[d] ?? 0;
+    if (id === 0) return null;
+    const t = templates.find((x) => x.id === id);
+    const base = t
+      ? { startTime: t.startTime.slice(0, 5), endTime: t.endTime.slice(0, 5), breakMinutes: t.breakMinutes }
+      : { startTime: "09:00", endTime: "18:00", breakMinutes: 60 };
     const e = edits[d] ?? {};
     return {
-      startTime: e.startTime ?? t.startTime.slice(0, 5),
-      endTime: e.endTime ?? t.endTime.slice(0, 5),
-      breakMinutes: e.breakMinutes ?? t.breakMinutes,
+      startTime: e.startTime ?? base.startTime,
+      endTime: e.endTime ?? base.endTime,
+      breakMinutes: e.breakMinutes ?? base.breakMinutes,
     };
   }
 
@@ -84,6 +91,7 @@ export default function ScheduleForm({
               {t.name}
             </option>
           ))}
+          <option value={MANUAL}>時刻を入力</option>
         </select>
         を
         <button type="button" onClick={applyBulk}>
@@ -104,6 +112,7 @@ export default function ScheduleForm({
                     {t.name}
                   </option>
                 ))}
+                <option value={MANUAL}>時刻を入力</option>
               </select>
               {plan && (
                 <>
