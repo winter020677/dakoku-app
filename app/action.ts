@@ -21,6 +21,7 @@ export async function clockIn() {
     .onConflictDoNothing();
   revalidatePath("/");
 }
+
 export async function createTemplate(formData: FormData) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) throw new Error("ログインしてね");
@@ -34,12 +35,32 @@ export async function createTemplate(formData: FormData) {
   });
   revalidatePath("/templates");
 }
+
 export async function deleteTemplate(formData: FormData) {
    const session = await auth.api.getSession({ headers: await headers() });
   if (!session) throw new Error("ログインしてね"); 
+  
   const id = Number(formData.get("id"));
   await db
     .delete(templates)
     .where(and(eq(templates.id, id), eq(templates.userId, session.user.id)));
   revalidatePath("/templates");
 }
+
+export async function updateTemplate(formData: FormData) {
+   const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) throw new Error("ログインしてね"); 
+
+  const id = Number(formData.get("id"));
+  await db
+    .update(templates)
+    .set({
+    name: String(formData.get("name")),
+    startTime: String(formData.get("startTime")),
+    endTime: String(formData.get("endTime")),
+    breakMinutes: Number(formData.get("breakMinutes")),
+    })
+    .where(and(eq(templates.id, id), eq(templates.userId, session.user.id)));
+  revalidatePath("/templates");
+}
+
