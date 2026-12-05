@@ -18,11 +18,13 @@ export default async function TemplatesPage({
     .select()
     .from(templates)
     .where(eq(templates.userId, session.user.id));
+  const isFull = list.length >= 3;
 
   return (
     <main>
       <h1>テンプレート</h1>
       {error === "time" && <p>退勤時刻は、出勤時刻より後にしてね</p>}
+      {error === "limit" && <p>入れ替えるテンプレートを選んでね</p>}
       <ul>
         {list.map((t) => (
           <li key={t.id}>
@@ -42,11 +44,23 @@ export default async function TemplatesPage({
         ))}
       </ul>
       <form action={createTemplate}>
+        {isFull && (
+          <p>
+            テンプレートは3つまでだよ。入れ替えるものを選んでね：
+            <select name="replaceId" required>
+              {list.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          </p>
+        )}
         <input name="name" placeholder="名前" />
         <input name="startTime" type="time" required />
         <input name="endTime" type="time" required />
         <input name="breakMinutes" type="number" min={0} defaultValue={60} required />
-        <button type="submit">登録</button>
+        <button type="submit">{isFull ? "入れ替えて登録" : "登録"}</button>
       </form>
     </main>
   );
